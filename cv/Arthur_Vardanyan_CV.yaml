@@ -15,7 +15,7 @@
 
 cv:
   name: Arthur Vardanyan
-  headline: "Lead Software Engineer · C# .NET / Full Stack · Haskell · AI"
+  headline: "Lead Software Engineer · C#/.NET · Haskell"
   location: Yerevan, Armenia
   email: artie.vard@gmail.com
   # Left empty on purpose: build.py fills it from private.yaml (not committed). The empty key keeps the
@@ -30,26 +30,26 @@ cv:
   sections:
     summary:
       - >-
-        Lead software engineer with 20+ years of experience. In the current role, drove the move to
-        **PostgreSQL**, built the distributed processing service and multiple data connectors, and
-        developed an MCP server that lets AI assistants operate the platform. Strong in **C#/.NET**,
-        also **Haskell**. MSc in Mathematics.
+        Lead software engineer with 20+ years of experience and an MSc in Mathematics. Works mainly in
+        **C#/.NET** and has used **Haskell** since 2014. Analytical thinker who enjoys learning new
+        languages and paradigms, from functional programming to formal methods (currently TLA+ and
+        Lean 4).
 
     # Rule: list only what you'd be happy to be interviewed on today.
     # Older technologies stay visible in the experience entries where they were used.
     technical_skills:
       - label: .NET
-        details: C#, ASP.NET MVC, ASP.NET Core, Entity Framework, SignalR, WPF, WiX
+        details: C#, WPF, ASP.NET MVC, ASP.NET Core, Entity Framework, SignalR, WiX
       - label: Data
         details: PostgreSQL, SQL Server, Redis, Neo4j
       - label: AI tooling
         details: Claude Code (custom skills, project knowledge base), MCP, RAG
       - label: Haskell & FP
-        details: Haskell (Servant, Scotty), Elm, Nix; learning TLA+ and Lean 4
+        details: Haskell (Servant, Scotty, Aeson, STM, QuickCheck), Elm, Nix; learning TLA+ and Lean 4
       - label: Tools
         details: Docker, PowerShell, Git, Linux/NixOS, Terraform (basic)
 
-    experience:
+    "C#/.NET Experience": # printed as written, because it has capitals
       # Veritas spun this business off as Arctera (Dec 2024); Cloud Software Group bought Arctera (Dec 2025).
       # More bullets and the details behind these are in private.yaml.
       - company: Cloud Software Group (Arctera, formerly Veritas)
@@ -59,10 +59,11 @@ cv:
         summary: "Merge1 (now Arctera Insight Capture): compliance archiving with 120+ connectors."
         stack: "*Stack: C#, ASP.NET MVC, SignalR, PostgreSQL, SQL Server*"
         highlights:
-          - Drove the move to **PostgreSQL** and made it the default database engine.
-          - Built the **Processor** service and rewrote the import engine on async/await.
+          - Built the distributed processing service and rewrote the import engine on async/await.
+          - Replaced legacy custom threading with async code across connectors.
+          - Drove the move to PostgreSQL and made it the default database engine.
           - Developed the **MCP server** that lets AI assistants operate and troubleshoot Merge1.
-          - "Built connectors including **ChatGPT Enterprise**, **Dubber**, **NICE NTR-X**, **Verint** and **CellTrust**."
+          - Built several connectors that collect data from external platforms.
 
       - company: Datasfer LLC
         position: Self-employed Software Engineer
@@ -74,21 +75,6 @@ cv:
           - Built employer and pharmacist accounts and profiles, an admin area, Stripe payments, SendGrid and Amazon SES email, Excel exports and scheduled jobs.
           - Containerized it with Docker, used Azure Blob/File Storage and Application Insights, and set up CI on Azure Pipelines and GitHub Actions.
         stack: "*Stack: C#, ASP.NET Core, EF Core, Dapper, SQL Server, TypeScript, Docker, Azure*"
-
-      - company: HEX.TEAM
-        position: Haskell Developer
-        start_date: 2018-06
-        end_date: 2020-02
-        summary: >-
-          Contributed to [hschain](https://github.com/hexresearch/hschain), an open-source Haskell
-          framework for building blockchains with PBFT-style Byzantine-fault-tolerant consensus
-          ([my commits](https://github.com/hexresearch/hschain/commits?author=ArthurVard)).
-        stack: "*Stack: Haskell, Nix, Docker, Terraform*"
-        highlights:
-          - Implemented balanced Merkle trees and Merkle proofs of inclusion for block transactions, with tests.
-          - "Worked on consensus internals: proposer selection, validator sets with equal voting power, invariant checks on proposed blocks."
-          - Added TLS transport between nodes, fixed a TLS framing bug, and made network tests more robust.
-          - Improved Nix/Docker builds and the Terraform setup for multi-node test networks.
 
       # Merge1 lineage: Ogma contracted for Globanet (Merge1's creator) -> Veritas acquired Globanet
       # (announced 2020-09-28) -> Arctera spun off from Veritas (Dec 2024) -> CSG acquired Arctera (Dec 2025).
@@ -108,6 +94,39 @@ cv:
         highlights:
           - Developed an automated system that assigns students to universities based on their ranked preferences and exam results.
           - Built applications for managing the testing process and evaluating results, plus smaller support tools.
+
+    # The Haskell job, then projects built in free time for fun and learning ("pet projects").
+    # Entries in a section must share one type, so the projects use company/position too.
+    haskell_experience:
+      - company: HEX.TEAM
+        position: Haskell Developer
+        start_date: 2018-06
+        end_date: 2020-02
+        summary: >-
+          Contributed to [hschain](https://github.com/hexresearch/hschain), an open-source Haskell
+          blockchain framework ([my commits](https://github.com/hexresearch/hschain/commits?author=ArthurVard)).
+        stack: "*Stack: Haskell (STM, QuickCheck), Nix, Docker, Terraform*"
+        highlights:
+          - Implemented core blockchain logic, including Merkle trees (tested with QuickCheck) and block validation.
+          - Worked on validator and consensus code, network tests and Nix/Docker builds.
+
+      - company: Bible knowledge graph
+        position: Personal project
+        start_date: 2019-05
+        end_date: present
+        stack: "*Stack: Haskell (Servant), PostgreSQL, Neo4j, Telegram Bot API*"
+        highlights:
+          - REST/GraphQL backend that exposes the Bible text as graph-structured data stored in Neo4j.
+          - Built a Telegram bot as the first client of the API.
+
+      - company: IoT devices with over-the-air firmware updates
+        position: Personal project
+        start_date: 2017-03
+        end_date: 2018-06
+        stack: "*Stack: Haskell (Scotty), PostgreSQL, Redis · Rails, Elm, JavaScript · ATmega, GSM/GPRS*"
+        highlights:
+          - Co-developed, with an electrical engineer, a GSM/GPRS-connected device that pushes data to a server and receives commands over the internet.
+          - Designed over-the-air firmware updates for single devices or device groups.
 
     # Older roles as compact job entries (title line + one description line, years only).
     earlier_experience:
@@ -131,25 +150,6 @@ cv:
         start_date: 2005
         end_date: 2008
         summary: Image-processing and data-analysis solutions in C/C++.
-
-    # Built in free time for fun and learning ("pet projects").
-    personal_projects:
-      - name: Bible knowledge graph
-        start_date: 2019-05
-        end_date: present
-        stack: "*Stack: Haskell (Servant), PostgreSQL, Neo4j, Telegram Bot API*"
-        highlights:
-          - REST/GraphQL backend that exposes the Bible text as graph-structured data stored in Neo4j.
-          - Built a Telegram bot as the first client of the API.
-
-      - name: IoT devices with over-the-air firmware updates
-        start_date: 2017-03
-        end_date: 2018-06
-        stack: "*Stack: ATmega, GSM/GPRS · Haskell (Scotty), PostgreSQL, Redis · Rails, Elm, JavaScript*"
-        highlights:
-          - Co-developed, with an electrical engineer, a GSM/GPRS-connected device that pushes data to a server and receives commands over the internet.
-          - Designed over-the-air firmware updates for single devices or device groups; devices update themselves automatically.
-          - Prototyped GPS integration for real-time tracking.
 
     # Only the highest degree, with the graduation year. Also: BSc in Mathematics, Yerevan State University, 1995-1999.
     education:
