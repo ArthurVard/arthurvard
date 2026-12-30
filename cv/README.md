@@ -100,7 +100,7 @@ Pages is free because the repository is public; private repositories need a paid
 ## Tailored versions
 
 A tailored version has the same facts with a different emphasis. Only its differences are written
-down, in `private/<name>.variant.yaml`, which git ignores:
+down, in `<name>.variant.yaml`:
 
 ```yaml
 cv:                          # replaces these values of the main CV
@@ -117,8 +117,15 @@ move:                        # changes the order
 
 `python build.py` builds every version from the main YAML, each into `rendercv_output/<name>/`. So a
 new job or a corrected date is edited once and appears everywhere. A name that the main CV doesn't
-have stops the build with a message, for example after renaming a section. Tailored versions get the
-private values too, but no web page. `--watch` re-renders only the main PDF.
+have stops the build with a message, for example after renaming a section. `--watch` re-renders only
+the main PDF.
+
+The folder decides whether a version is public. Its web page never gets the private values.
+
+| Folder | In git | Web page |
+|---|---|---|
+| `variants/` | yes | Published at `https://arthurvard.github.io/arthurvard/<name>/`. The main page doesn't link to it, and search engines are asked to skip it. |
+| `private/` | no | Only on your computer: `rendercv_output/<name>/web/index.html`. |
 
 For a CV with different content, copy the YAML and give the copy its own output folder, because
 output file names come from `cv.name`:

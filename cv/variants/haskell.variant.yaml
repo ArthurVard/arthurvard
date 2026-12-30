@@ -1,0 +1,20 @@
+# Haskell version of the CV: https://arthurvard.github.io/arthurvard/haskell/
+#
+# Only the differences are here; everything else comes from ../Arthur_Vardanyan_CV.yaml.
+# See "Tailored versions" in ../README.md.
+
+cv: # replaces these values of the main CV
+  headline: "Lead Software Engineer · Haskell · C#/.NET"
+  sections:
+    summary:
+      - >-
+        Software engineer with 20+ years of experience and an MSc in Mathematics. Has used **Haskell**
+        since 2014, professionally and in personal projects, and is currently a lead **C#/.NET**
+        developer. Analytical thinker who enjoys learning new languages and paradigms, from functional
+        programming to formal methods (currently TLA+ and Lean 4).
+
+move: # changes the order
+  - section: haskell_experience
+    before: "C#/.NET Experience"
+  - skill: Haskell & FP
+    before: .NET

@@ -10,11 +10,13 @@ Outputs:
     rendercv_output/  PDF, PNG previews, Markdown and Typst source: the files for applications.
                       They include the private values from private.yaml (the phone number).
     rendercv_output/<name>/
-                      The same files for each tailored version, private/<name>.variant.yaml: the
-                      main CV with a few values and the order changed (see build_variant).
+                      The same files for each tailored version, <name>.variant.yaml: the main CV
+                      with a few values and the order changed (see build_variant).
     site/             The web page (index.html, style.css) and a PDF, built from the YAML as it is:
                       no private values, no extra arguments. GitHub Actions builds the same folder
                       and publishes it to GitHub Pages (../.github/workflows/cv-website.yml).
+                      site/<name>/ is the page of a tailored version in variants/. A version in
+                      private/ isn't published: its page is rendercv_output/<name>/web/.
 
 The first run creates .venv/ with the RenderCV version pinned in requirements.txt. The script then
 re-runs itself inside .venv/, because the web page needs the Jinja2, Markdown and YAML libraries
@@ -22,7 +24,7 @@ that come with RenderCV.
 
 RenderCV runs up to three times: (1) PDF, PNG and Typst; (2) Markdown, from a temporary copy without
 the raw Typst lines of design.templates ("#set ...", "#show ...", "#v(...)"), which would print as
-text; (3) the PDF for site/. Each tailored version adds runs like (1) and (2).
+text; (3) the PDF for site/. Each tailored version adds three more.
 """
 
 import datetime
@@ -38,7 +40,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CV = ROOT / "Arthur_Vardanyan_CV.yaml"
 PRIVATE = ROOT / "private.yaml"  # never committed (see .gitignore)
-VARIANTS = ROOT / "private"  # tailored versions, never committed either
+VARIANTS = ROOT / "variants"  # tailored versions with a page on the website
+PRIVATE_VARIANTS = ROOT / "private"  # tailored versions that are never committed or published
 WEB = ROOT / "web"  # template and stylesheet of the web page
 SITE = ROOT / "site"
 VENV = ROOT / ".venv"
@@ -74,7 +77,7 @@ def main(args: list[str]) -> int:
 
     # The tailored versions, each in its own folder (so not when the arguments choose the folder).
     if not {"-o", "--output-folder"} & set(args):
-        for variant in sorted(VARIANTS.glob("*.variant.yaml")):
+        for variant in [*VARIANTS.glob("*.variant.yaml"), *PRIVATE_VARIANTS.glob("*.variant.yaml")]:
             if rc := build_variant(variant, args):
                 return rc
     return 0
@@ -145,11 +148,14 @@ def build_variant(variant: Path, args: list[str]) -> int:
             skills.insert(names.index(before), skills.pop(position))
 
     name = variant.name.removesuffix(".variant.yaml")
-    full = variant.with_name(f".{name}.yaml")  # temporary, in the same git-ignored folder
+    out = ROOT / "rendercv_output" / name
+    page = SITE / name if variant.parent == VARIANTS else out / "web"
+    out.mkdir(parents=True, exist_ok=True)
+    full = out / f".{name}.yaml"  # temporary
     try:
         with full.open("w", encoding="utf-8") as file:
             yaml.dump(data, file)
-        return build_files(full, [*args, "-o", str(ROOT / "rendercv_output" / name)])
+        return build_files(full, [*args, "-o", str(out)]) or build_site(full, page)
     finally:
         full.unlink(missing_ok=True)
 
@@ -200,28 +206,29 @@ SOCIAL_URLS = {
 SMALL_WORDS = {"a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
 
 
-def build_site(cv: Path) -> int:
-    """site/: index.html, style.css and a PDF without the private values."""
-    shutil.rmtree(SITE, ignore_errors=True)
-    if rc := render(cv, "-o", SITE, "-nomd", "-nohtml", "-nopng"):  # -notyp would skip the PDF too
+def build_site(cv: Path, folder: Path = SITE) -> int:
+    """The web page: index.html, style.css and a PDF without the private values."""
+    shutil.rmtree(folder, ignore_errors=True)
+    if rc := render(cv, "-o", folder, "-nomd", "-nohtml", "-nopng"):  # -notyp would skip the PDF too
         return rc
-    for typst_source in SITE.glob("*.typ"):
+    for typst_source in folder.glob("*.typ"):
         typst_source.unlink()
-    pdfs = list(SITE.glob("*.pdf"))
+    pdfs = list(folder.glob("*.pdf"))
     if len(pdfs) != 1:
-        print(f"Expected one PDF in {SITE}, found {len(pdfs)}.", file=sys.stderr)
+        print(f"Expected one PDF in {folder}, found {len(pdfs)}.", file=sys.stderr)
         return 1
 
     from ruamel.yaml import YAML
 
     data = YAML(typ="safe").load(cv.read_text(encoding="utf-8"))
-    (SITE / "index.html").write_text(web_page(data, pdfs[0].name), encoding="utf-8")
-    shutil.copy2(WEB / "style.css", SITE / "style.css")
-    print(f"Web page: {SITE / 'index.html'}")
+    (folder / "index.html").write_text(web_page(data, pdfs[0].name, listed=folder == SITE), encoding="utf-8")
+    shutil.copy2(WEB / "style.css", folder / "style.css")
+    print(f"Web page: {folder / 'index.html'}")
     return 0
 
 
-def web_page(data: dict, pdf_name: str) -> str:
+def web_page(data: dict, pdf_name: str, listed: bool) -> str:
+    """The page's HTML. Search engines are asked to skip a page that isn't listed (tailored versions)."""
     import jinja2
     import markdown
     from markupsafe import Markup
@@ -309,6 +316,7 @@ def web_page(data: dict, pdf_name: str) -> str:
         links=links,
         sections=sections,
         pdf=pdf_name,
+        listed=listed,
         updated=f"{months[today.month - 1]} {today.year}",
         description=". ".join(filter(None, [headline, cv.get("location")])),
         initials="".join(word[0] for word in cv["name"].split()[:2]).upper(),
