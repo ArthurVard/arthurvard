@@ -4,11 +4,14 @@ Usage (from this folder):
     python build.py                          # full build, see "Outputs"
     python build.py --watch                  # re-render the PDF on every save
     python build.py --design.theme sb2nov    # extra arguments go to `rendercv render`
-    python build.py other_cv.yaml [args...]  # a tailored copy: PDF, PNG and Markdown, no web page
+    python build.py other_cv.yaml [args...]  # a separate CV: PDF, PNG and Markdown, no web page
 
 Outputs:
     rendercv_output/  PDF, PNG previews, Markdown and Typst source: the files for applications.
                       They include the private values from private.yaml (the phone number).
+    rendercv_output/<name>/
+                      The same files for each tailored version, private/<name>.variant.yaml: the
+                      main CV with a few values and the order changed (see build_variant).
     site/             The web page (index.html, style.css) and a PDF, built from the YAML as it is:
                       no private values, no extra arguments. GitHub Actions builds the same folder
                       and publishes it to GitHub Pages (../.github/workflows/cv-website.yml).
@@ -19,7 +22,7 @@ that come with RenderCV.
 
 RenderCV runs up to three times: (1) PDF, PNG and Typst; (2) Markdown, from a temporary copy without
 the raw Typst lines of design.templates ("#set ...", "#show ...", "#v(...)"), which would print as
-text; (3) the PDF for site/.
+text; (3) the PDF for site/. Each tailored version adds runs like (1) and (2).
 """
 
 import datetime
@@ -35,6 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CV = ROOT / "Arthur_Vardanyan_CV.yaml"
 PRIVATE = ROOT / "private.yaml"  # never committed (see .gitignore)
+VARIANTS = ROOT / "private"  # tailored versions, never committed either
 WEB = ROOT / "web"  # template and stylesheet of the web page
 SITE = ROOT / "site"
 VENV = ROOT / ".venv"
@@ -58,27 +62,96 @@ def render(cv: Path, *args) -> int:
 
 def main(args: list[str]) -> int:
     cv = Path(args.pop(0)).resolve() if args and args[0].endswith((".yaml", ".yml")) else DEFAULT_CV
-    private = private_overrides()
-    flags = set(args)
+    args += private_overrides()
 
-    # 1. PDF, PNG and Typst, with the private values: the files you send with applications.
-    rc = render(cv, *args, *private, "-nomd", "-nohtml")
-    if rc or flags & {"-w", "--watch"}:
+    rc = build_files(cv, args)
+    if rc or cv != DEFAULT_CV or {"-w", "--watch"} & set(args):
+        return rc
+
+    # The web page, from the YAML exactly as committed: what GitHub Pages will show.
+    if rc := build_site(cv):
+        return rc
+
+    # The tailored versions, each in its own folder (so not when the arguments choose the folder).
+    if not {"-o", "--output-folder"} & set(args):
+        for variant in sorted(VARIANTS.glob("*.variant.yaml")):
+            if rc := build_variant(variant, args):
+                return rc
+    return 0
+
+
+def build_files(cv: Path, args: list[str]) -> int:
+    """The files you send with applications: PDF, PNG, Typst and Markdown."""
+    # 1. PDF, PNG and Typst.
+    rc = render(cv, *args, "-nomd", "-nohtml")
+    if rc or {"-w", "--watch"} & set(args):
         return rc
 
     # 2. Markdown, from a copy without the Typst style lines.
-    if not flags & {"-nomd", "--dont-generate-markdown"}:
+    if not {"-nomd", "--dont-generate-markdown"} & set(args):
         plain = cv.with_name(f".{cv.stem}.plain.yaml")  # same folder, so outputs land in the same place
         plain.write_text(TYPST_STYLE_LINE.sub("", cv.read_text(encoding="utf-8")), encoding="utf-8")
         try:
-            rc = render(plain, *args, *private, "-notyp", "-nopdf", "-nopng", "-nohtml")
+            rc = render(plain, *args, "-notyp", "-nopdf", "-nopng", "-nohtml")
         finally:
             plain.unlink(missing_ok=True)
-
-    # 3. The web page, from the YAML exactly as committed: what GitHub Pages will show.
-    if rc == 0 and cv == DEFAULT_CV:
-        rc = build_site(cv)
     return rc
+
+
+def build_variant(variant: Path, args: list[str]) -> int:
+    """A tailored version: the main CV with the changes listed in <name>.variant.yaml.
+
+    cv:    values that replace the same values of the main CV;
+    move:  sections and skills to put before another one, e.g. {skill: Data, before: .NET}.
+    A name that the main CV doesn't have stops the build, so a typo can't go unnoticed.
+    """
+    from ruamel.yaml import YAML
+
+    # Round-trip mode keeps the text blocks of design.templates, where TYPST_STYLE_LINE finds its lines.
+    yaml = YAML()
+    yaml.width = 4096
+    data = yaml.load(DEFAULT_CV.read_text(encoding="utf-8"))
+    changes = YAML(typ="safe").load(variant.read_text(encoding="utf-8")) or {}
+
+    def check(name, names, where):
+        if name not in names:
+            sys.exit(f"{variant.name}: {where} has no '{name}'. It has: {', '.join(map(str, names))}.")
+
+    def replace(target, values, where):
+        for key, value in values.items():
+            check(key, list(target), where)
+            if isinstance(value, dict):
+                replace(target[key], value, f"{where}.{key}")
+            else:
+                target[key] = value
+
+    for key in changes:
+        check(key, ["cv", "move"], "a variant file")
+    replace(data["cv"], changes.get("cv") or {}, "cv")
+
+    sections = data["cv"]["sections"]
+    skills = sections["technical_skills"]
+    for move in changes.get("move") or []:
+        kind = "section" if "section" in move else "skill"
+        name, before = move.get(kind), move.get("before")
+        names = list(sections) if kind == "section" else [skill["label"] for skill in skills]
+        check(name, names, f"the list of {kind}s")
+        position = names.index(name)
+        names.remove(name)
+        check(before, names, f"the list of other {kind}s")
+        if kind == "section":
+            sections.insert(names.index(before), name, sections.pop(name))
+        else:
+            skills.insert(names.index(before), skills.pop(position))
+
+    name = variant.name.removesuffix(".variant.yaml")
+    full = variant.with_name(f".{name}.yaml")  # temporary, in the same git-ignored folder
+    try:
+        with full.open("w", encoding="utf-8") as file:
+            yaml.dump(data, file)
+        return build_files(full, [*args, "-o", str(ROOT / "rendercv_output" / name)])
+    finally:
+        full.unlink(missing_ok=True)
 
 
 def private_overrides() -> list[str]:
@@ -206,7 +279,7 @@ def web_page(data: dict, pdf_name: str) -> str:
 
     sections = [
         {
-            "id": key.replace("_", "-"),
+            "id": re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-"),
             "title": title(key),
             "entries": [{"kind": kind(e), "dates": dates(e), "entry": e} for e in entries],
         }

@@ -22,6 +22,7 @@ The first run creates `.venv/` and installs the RenderCV version pinned in `requ
 | `rendercv_output/Arthur_Vardanyan_CV.pdf` | Applications and ATS uploads. Includes the private values (phone). |
 | `rendercv_output/Arthur_Vardanyan_CV.md` | Plain text for application forms; `pandoc Arthur_Vardanyan_CV.md -o cv.docx` for Word. |
 | `rendercv_output/Arthur_Vardanyan_CV_*.png` | Page previews. |
+| `rendercv_output/<name>/` | The same files for each tailored version (see below). |
 | `rendercv_output/Arthur_Vardanyan_CV.typ` | Generated Typst source. Read-only: every build overwrites it. |
 | `site/` | The web page and a PDF without the private values. A local preview, not committed: GitHub builds the same page itself (see Publishing). Open `site/index.html` to preview. |
 
@@ -98,15 +99,35 @@ Pages is free because the repository is public; private repositories need a paid
 
 ## Tailored versions
 
-Copy the YAML (e.g. `cv_haskell.yaml`), trim and reorder it, and give it its own output folder,
-because output file names come from `cv.name`:
+A tailored version has the same facts with a different emphasis. Only its differences are written
+down, in `private/<name>.variant.yaml`, which git ignores:
 
-```sh
-python build.py cv_haskell.yaml -o rendercv_output/haskell
+```yaml
+cv:                          # replaces these values of the main CV
+  headline: "..."
+  sections:
+    summary:
+      - "..."
+move:                        # changes the order
+  - section: education
+    before: earlier_experience
+  - skill: Data
+    before: .NET
 ```
 
-It gets the private values too, but no web page. A committed copy is public like everything else
-here, so keep tailored copies out of git if they shouldn't be.
+`python build.py` builds every version from the main YAML, each into `rendercv_output/<name>/`. So a
+new job or a corrected date is edited once and appears everywhere. A name that the main CV doesn't
+have stops the build with a message, for example after renaming a section. Tailored versions get the
+private values too, but no web page. `--watch` re-renders only the main PDF.
+
+For a CV with different content, copy the YAML and give the copy its own output folder, because
+output file names come from `cv.name`:
+
+```sh
+python build.py other_cv.yaml -o rendercv_output/other
+```
+
+A committed copy is public like everything else here; keep it in `private/` if it shouldn't be.
 
 ## Content guidelines
 
