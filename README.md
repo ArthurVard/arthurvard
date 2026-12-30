@@ -4,7 +4,7 @@ Lead Software Engineer in Yerevan, Armenia. I work mainly in **C#/.NET**, and I'
 **Haskell** enthusiast.
 
 - Haskell since 2014: contributed to [hschain](https://github.com/hexresearch/hschain), an open-source
-  blockchain framework; personal projects with Servant, Scotty and Elm.
+  blockchain framework; personal projects with Servant and Elm.
 - MSc in Mathematics. Currently learning formal methods: **TLA+** and **Lean 4**.
 - Tools I enjoy: NixOS, Emacs, tmux.
 
